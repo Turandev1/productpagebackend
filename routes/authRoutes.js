@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 const jwt = require("jsonwebtoken");
 const Admin = require("../models/Admin");
+const authMiddleware = require("../middleware/authMiddleware");
 
 // Express 5 async route handler wrapper
 // Express 5 does not automatically catch rejected promises from async route handlers.
@@ -207,5 +208,102 @@ const initializeAdmin = async () => {
 
 // POST /api/auth/verify-session — Sessiya təsdiqləmə
 router.post("/verify-session", asyncHandler(verifySession));
+
+// PUT /api/auth/change-password — Admin şifrəsini dəyiş
+router.put(
+  "/change-password",
+  authMiddleware,
+  asyncHandler(async (req, res) => {
+    const { currentPassword, newPassword } = req.body;
+
+    // Giriş doğrulama
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Mövcud şifrə və yeni şifrə məcburidir. Zəhmət olmasa hər iki sahəni doldurun.",
+      });
+    }
+
+    if (typeof currentPassword !== "string" || typeof newPassword !== "string") {
+      return res.status(400).json({
+        success: false,
+        message: "Şifrələr mətn formatında olmalıdır.",
+      });
+    }
+
+    if (newPassword.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: "Yeni şifrə ən az 6 simvol olmalıdır.",
+      });
+    }
+
+    if (currentPassword === newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: "Yeni şifrə mövcud şifrədən fərqli olmalıdır.",
+      });
+    }
+
+    try {
+      // MongoDB-dən admin-i tap (şifrə daxil)
+      const admin = await Admin.findById(req.admin.id).select("+password");
+
+      if (!admin) {
+        return res.status(404).json({
+          success: false,
+          message: "Admin istifadəçisi tapılmadı.",
+        });
+      }
+
+      // Mövcud şifrəni təsdiqlə
+      const isPasswordValid = await admin.comparePassword(currentPassword);
+
+      if (!isPasswordValid) {
+        return res.status(401).json({
+          success: false,
+          message: "Mövcud şifrə yanlışdır. Zəhmət olmasa şifrənizi yoxlayın.",
+        });
+      }
+
+      // Yeni şifrəni təyin et və yadda saxla (pre('save') hook bcrypt hash edəcək)
+      admin.password = newPassword;
+      await admin.save();
+
+      res.status(200).json({
+        success: true,
+        message: "Şifrəniz uğurla dəyişdirildi.",
+      });
+    } catch (error) {
+      console.error("Şifrə dəyişmə xətası:", error);
+
+      if (error.name === "ValidationError") {
+        const validationErrors = Object.values(error.errors).map(
+          (err) => err.message
+        );
+        return res.status(400).json({
+          success: false,
+          message: "Şifrə məlumatları yanlışdır.",
+          errors: validationErrors,
+        });
+      }
+
+      if (error.name === "MongooseError" || error.name === "MongoNetworkError") {
+        return res.status(503).json({
+          success: false,
+          message:
+            "Verilənlər bazasına qoşulmaq mümkün olmadı. Zəhmət olmasa daha sonra yenidən cəhd edin.",
+        });
+      }
+
+      res.status(500).json({
+        success: false,
+        message:
+          "Şifrə dəyişdirilərkən gözlənilməz bir xəta baş verdi. Zəhmət olmasa daha sonra yenidən cəhd edin.",
+      });
+    }
+  })
+);
 
 module.exports = router;
