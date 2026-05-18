@@ -14,8 +14,23 @@ connectDB();
 
 const app = express();
 
-// Middleware-lər
-app.use(cors());
+const allowedOrigins = [
+  'http://localhost:5173', // Lokal geliştirme (Vite varsayılan portu)
+  'https://myproductsphotos.netlify.app' // Canlıdaki Netlify adresiniz (Bunu kendi adresinizle değiştirin)
+];
+
+app.use(cors({
+  origin: function (origin, callback) {
+    // Postman gibi araçlardan gelen veya origin başlığı olmayan istekler için (!origin)
+    if (!origin || allowedOrigins.indexOf(origin) !== -1) {
+      callback(null, true);
+    } else {
+      callback(new Error('CORS Politikası: Bu kökten erişime izin verilmir.'));
+    }
+  },
+  credentials: true // Eğer cookie veya session kullanacaksanız aktif kalmalı
+}));
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
