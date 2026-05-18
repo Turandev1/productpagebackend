@@ -5,31 +5,31 @@ const adminSchema = new mongoose.Schema(
   {
     name: {
       type: String,
-      required: [true, 'Admin adı zorunludur'],
+      required: [true, 'Admin adı məcburidir'],
       trim: true,
-      maxlength: [100, 'Admin adı 100 karakteri geçemez'],
+      maxlength: [100, 'Admin adı 100 simvolu keçə bilməz'],
     },
     email: {
       type: String,
-      required: [true, 'E-posta adresi zorunludur'],
+      required: [true, 'E-poçt ünvanı məcburidir'],
       unique: true,
       trim: true,
       lowercase: true,
-      match: [/^\S+@\S+\.\S+$/, 'Geçerli bir e-posta adresi giriniz'],
+      match: [/^\S+@\S+\.\S+$/, 'Düzgün bir e-poçt ünvanı daxil edin'],
     },
     username: {
       type: String,
       unique: true,
       sparse: true,
       trim: true,
-      minlength: [3, 'Kullanıcı adı en az 3 karakter olmalıdır'],
-      maxlength: [50, 'Kullanıcı adı 50 karakteri geçemez'],
+      minlength: [3, 'İstifadəçi adı ən az 3 simvol olmalıdır'],
+      maxlength: [50, 'İstifadəçi adı 50 simvolu keçə bilməz'],
     },
     password: {
       type: String,
-      required: [true, 'Şifre zorunludur'],
-      minlength: [6, 'Şifre en az 6 karakter olmalıdır'],
-      select: false, // Varsayılan sorgularda şifre gelmez
+      required: [true, 'Şifrə məcburidir'],
+      minlength: [6, 'Şifrə ən az 6 simvol olmalıdır'],
+      select: false, // Susmaya görə sorğularda şifrə gəlmir
     },
     role: {
       type: String,
@@ -42,7 +42,7 @@ const adminSchema = new mongoose.Schema(
   }
 );
 
-// Şifreyi kaydetmeden önce hash'le
+// Şifrəni yadda saxlamadan əvvəl hash'le
 adminSchema.pre('save', async function (next) {
   if (!this.isModified('password')) return next();
 
@@ -55,7 +55,7 @@ adminSchema.pre('save', async function (next) {
   }
 });
 
-// Şifre karşılaştırma metodu
+// Şifrə müqayisə metodu
 adminSchema.methods.comparePassword = async function (candidatePassword) {
   return bcrypt.compare(candidatePassword, this.password);
 };

@@ -2,24 +2,24 @@ const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
 
-// Ortam değişkenlerini yükle (önce yüklenmeli ki diğer modüller process.env'e erişebilsin)
+// Ətraf mühit dəyişənlərini yüklə (əvvəl yüklənməlidir ki, digər modullar process.env-ə çata bilsin)
 dotenv.config();
 
 const connectDB = require('./config/db');
 const productRoutes = require('./routes/productRoutes');
 const authRoutes = require('./routes/authRoutes');
 
-// MongoDB'ye bağlan
+// MongoDB-yə qoşul
 connectDB();
 
 const app = express();
 
-// Middleware'ler
+// Middleware-lər
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Sağlık kontrolü — sunucunun çalıştığını doğrulamak için
+// Sağlamlıq yoxlaması — serverin işlədiyini təsdiqləmək üçün
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
@@ -28,43 +28,43 @@ app.get('/api/health', (req, res) => {
 app.use('/api/products', productRoutes);
 app.use('/api/auth', authRoutes);
 
-// Ana sayfa kontrolü
+// Ana səhifə yoxlaması
 app.get('/', (req, res) => {
-  res.json({ message: 'Ürün Sergileme API\'si çalışıyor' });
+  res.json({ message: 'Məhsul Nümayiş API-si işləyir' });
 });
 
-// 404 handler — hata mesajını daha açıklayıcı yap
+// 404 handler — xəta mesajını daha izahlı et
 app.use((req, res) => {
-  console.warn(`404 - Bulunamadı: ${req.method} ${req.originalUrl}`);
+  console.warn(`404 - Tapılmadı: ${req.method} ${req.originalUrl}`);
   res.status(404).json({
-    message: 'Endpoint bulunamadı',
+    message: 'Endpoint tapılmadı',
     path: req.originalUrl,
     method: req.method,
   });
 });
 
-// Global error handler
+// Qlobal error handler
 app.use((err, req, res, next) => {
-  console.error('Sunucu hatası:', err);
+  console.error('Server xətası:', err);
 
-  if (err.message && err.message.includes('Sadece')) {
+  if (err.message && err.message.includes('Yalnız')) {
     return res.status(400).json({ message: err.message });
   }
 
   if (err.code === 'LIMIT_FILE_SIZE') {
-    return res.status(400).json({ message: 'Dosya boyutu 10MB\'dan küçük olmalıdır' });
+    return res.status(400).json({ message: 'Fayl ölçüsü 10MB-dan kiçik olmalıdır' });
   }
 
   if (err.code === 'LIMIT_UNEXPECTED_FILE') {
-    return res.status(400).json({ message: 'Beklenmeyen dosya alanı. Lütfen doğru alan adını kullanın.' });
+    return res.status(400).json({ message: 'Gözlənilməyən fayl sahəsi. Zəhmət olmasa düzgün sahə adını istifadə edin.' });
   }
 
-  res.status(500).json({ message: 'Sunucuda bir hata oluştu' });
+  res.status(500).json({ message: 'Serverdə bir xəta baş verdi' });
 });
 
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
-  console.log(`Sunucu ${PORT} portunda çalışıyor`);
-  console.log(`Ortam: ${process.env.NODE_ENV || 'development'}`);
+  console.log(`Server ${PORT} portunda işləyir`);
+  console.log(`Mühit: ${process.env.NODE_ENV || 'development'}`);
 });

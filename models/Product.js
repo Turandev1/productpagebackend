@@ -4,11 +4,11 @@ const imageSchema = new mongoose.Schema(
   {
     url: {
       type: String,
-      required: [true, 'Görsel URL zorunludur'],
+      required: [true, 'Şəkil URL-i məcburidir'],
     },
     cloudinaryId: {
       type: String,
-      required: [true, 'Cloudinary ID zorunludur'],
+      required: [true, 'Cloudinary ID məcburidir'],
     },
   },
   { _id: false }
@@ -18,15 +18,15 @@ const productSchema = new mongoose.Schema(
   {
     name: {
       type: String,
-      required: [true, 'Ürün adı zorunludur'],
+      required: [true, 'Məhsul adı məcburidir'],
       trim: true,
-      maxlength: [200, 'Ürün adı 200 karakteri geçemez'],
+      maxlength: [200, 'Məhsul adı 200 simvolu keçə bilməz'],
     },
     description: {
       type: String,
-      required: [true, 'Ürün açıklaması zorunludur'],
+      required: [true, 'Məhsul açıqlaması məcburidir'],
       trim: true,
-      maxlength: [5000, 'Açıklama 5000 karakteri geçemez'],
+      maxlength: [5000, 'Açıqlama 5000 simvolu keçə bilməz'],
     },
     images: {
       type: [imageSchema],
@@ -34,7 +34,7 @@ const productSchema = new mongoose.Schema(
         validator: function (v) {
           return v && v.length > 0;
         },
-        message: 'En az bir görsel zorunludur',
+        message: 'Ən az bir şəkil məcburidir',
       },
     },
     phoneNumber: {
@@ -42,7 +42,7 @@ const productSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
-    // Eski tek görsel alanları — geriye dönük uyumluluk için
+    // Köhnə tək şəkil sahələri — geriyə dönük uyğunluq üçün
     imageUrl: {
       type: String,
     },
@@ -57,7 +57,7 @@ const productSchema = new mongoose.Schema(
   }
 );
 
-// Sanal alan: ilk görselin URL'sini döndürür (eski kodlarla uyumluluk için)
+// Virtual sahə: ilk şəklin URL-ni qaytarır (köhnə kodlarla uyğunluq üçün)
 productSchema.virtual('primaryImage').get(function () {
   if (this.images && this.images.length > 0) {
     return this.images[0].url;

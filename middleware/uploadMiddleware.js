@@ -1,7 +1,7 @@
 const multer = require('multer');
 const cloudinary = require('../utils/cloudinary');
 
-// Bellek tabanlı storage (Cloudinary'e buffer olarak göndermek için)
+// Yaddaş əsaslı storage (Cloudinary-ə buffer olaraq göndərmək üçün)
 const storage = multer.memoryStorage();
 
 const fileFilter = (req, file, cb) => {
@@ -9,7 +9,7 @@ const fileFilter = (req, file, cb) => {
   if (allowedTypes.includes(file.mimetype)) {
     cb(null, true);
   } else {
-    cb(new Error('Sadece JPEG, PNG, WebP ve AVIF formatları kabul edilir'), false);
+    cb(new Error('Yalnız JPEG, PNG, WebP və AVIF formatları qəbul edilir'), false);
   }
 };
 
@@ -21,8 +21,8 @@ const upload = multer({
   },
 });
 
-// Cloudinary'e buffer'dan upload yapan yardımcı fonksiyon
-const uploadToCloudinary = (buffer, folder = 'urunler') => {
+// Cloudinary-ə buffer-dan yükləmə edən köməkçi funksiya
+const uploadToCloudinary = (buffer, folder = 'mehsullar') => {
   return new Promise((resolve, reject) => {
     const uploadStream = cloudinary.uploader.upload_stream(
       {

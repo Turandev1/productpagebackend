@@ -10,11 +10,11 @@ const {
 const authMiddleware = require('../middleware/authMiddleware');
 const { upload } = require('../middleware/uploadMiddleware');
 
-// Public routes
+// İctimai routelar
 router.get('/', getProducts);
 router.get('/:id', getProductById);
 
-// Admin routes (JWT korumalı) — çoklu görsel yükleme için upload.array kullanılıyor
+// Admin routeları (JWT qorumalı) — çoxlu şəkil yükləmə üçün upload.array istifadə olunur
 router.post('/', authMiddleware, upload.array('images', 10), createProduct);
 router.put('/:id', authMiddleware, upload.array('images', 10), updateProduct);
 router.delete('/:id', authMiddleware, deleteProduct);

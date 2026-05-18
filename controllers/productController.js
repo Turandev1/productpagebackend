@@ -3,7 +3,7 @@ const Product = require('../models/Product');
 const cloudinary = require('../utils/cloudinary');
 const { uploadToCloudinary } = require('../middleware/uploadMiddleware');
 
-// @desc    Tüm ürünleri getir (anasayfa için — pagination destekli)
+// @desc    Bütün məhsulları gətir (ana səhifə üçün — pagination dəstəkli)
 // @route   GET /api/products
 const getProducts = async (req, res) => {
   try {
@@ -11,41 +11,41 @@ const getProducts = async (req, res) => {
     const limit = parseInt(req.query.limit) || 20;
     const search = req.query.search || '';
 
-    // Geçersiz sayfa/limit değerlerini kontrol et
+    // Yanlış səhifə/limit dəyərlərini yoxla
     if (page < 1 || limit < 1 || limit > 100) {
       return res.status(400).json({
         success: false,
-        message: 'Geçersiz sayfalama parametreleri. Sayfa en az 1, limit 1-100 arasında olmalıdır.',
+        message: 'Yanlış səhifələmə parametrləri. Səhifə ən az 1, limit 1-100 arasında olmalıdır.',
       });
     }
 
     const skip = (page - 1) * limit;
 
-    // Arama filtresi — ürün adında case-insensitive arama
+    // Axtarış filtri — məhsul adında case-insensitive axtarış
     const filter = {};
     if (search.trim()) {
       filter.name = { $regex: search.trim(), $options: 'i' };
     }
 
-    const products = await Product.find(filter)
-      .select('name images imageUrl description phoneNumber createdAt')
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit);
-
-    const total = await Product.countDocuments(filter);
-
-    const total = await Product.countDocuments();
+    // Performans üçün verilənlər bazası sorğularını paralel işlədə bilərsiniz (İstəyə bağlı optimizasiya)
+    const [products, total] = await Promise.all([
+      Product.find(filter)
+        .select('name images imageUrl description phoneNumber createdAt')
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit),
+      Product.countDocuments(filter)
+    ]);
 
     if (products.length === 0) {
       return res.status(200).json({
         success: true,
-        message: 'Henüz hiçbir ürün bulunmuyor.',
+        message: 'Hələ heç bir məhsul mövcud deyil.',
         products: [],
         pagination: {
           currentPage: page,
-          totalPages: Math.ceil(total / limit) || 0,
-          totalItems: total,
+          totalPages: 0,
+          totalItems: 0,
           itemsPerPage: limit,
         },
       });
@@ -62,33 +62,33 @@ const getProducts = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error('Ürün listeleme hatası:', error);
+    console.error('Məhsul siyahılama xətası:', error);
 
     if (error.name === 'MongooseError' || error.name === 'MongoNetworkError') {
       return res.status(503).json({
         success: false,
-        message: 'Veritabanına bağlanılamadı. Ürünler listelenemiyor.',
+        message: 'Verilənlər bazasına qoşulmaq mümkün olmadı. Məhsullar siyahılana bilmir.',
       });
     }
 
     res.status(500).json({
       success: false,
-      message: 'Ürünler listelenirken beklenmeyen bir hata oluştu. Lütfen daha sonra tekrar deneyin.',
+      message: 'Məhsullar siyahılanarkən gözlənilməz bir xəta baş verdi. Zəhmət olmasa daha sonra yenidən cəhd edin.',
     });
   }
 };
 
-// @desc    Tek ürün getir (detay sayfası için)
+// @desc    Tək məhsul gətir (detay səhifəsi üçün)
 // @route   GET /api/products/:id
 const getProductById = async (req, res) => {
   try {
     const { id } = req.params;
 
-    // ID formatını kontrol et (Express v5 uyumlu)
+    // ID formatını yoxla (Express v5 uyumlu)
     if (!id || !mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({
         success: false,
-        message: 'Geçersiz ürün ID formatı. Lütfen geçerli bir ürün ID\'si girin.',
+        message: 'Yanlış məhsul ID formatı. Zəhmət olmasa düzgün bir məhsul ID-si daxil edin.',
       });
     }
 
@@ -97,7 +97,7 @@ const getProductById = async (req, res) => {
     if (!product) {
       return res.status(404).json({
         success: false,
-        message: `Ürün bulunamadı. "${id}" ID\'sine sahip bir ürün mevcut değil.`,
+        message: `Məhsul tapılmadı. "${id}" ID-sinə sahib bir məhsul mövcud deyil.`,
       });
     }
 
@@ -106,69 +106,69 @@ const getProductById = async (req, res) => {
       product,
     });
   } catch (error) {
-    console.error('Ürün detay hatası:', error);
+    console.error('Məhsul detay xətası:', error);
 
-    // Geçersiz ObjectId formatı
+    // Yanlış ObjectId formatı
     if (error.name === 'CastError' && error.kind === 'ObjectId') {
       return res.status(400).json({
         success: false,
-        message: 'Geçersiz ürün ID formatı. Lütfen geçerli bir 24 karakterli ID girin.',
+        message: 'Yanlış məhsul ID formatı. Zəhmət olmasa düzgün bir 24 simvollu ID daxil edin.',
       });
     }
 
     if (error.name === 'MongooseError' || error.name === 'MongoNetworkError') {
       return res.status(503).json({
         success: false,
-        message: 'Veritabanına bağlanılamadı. Ürün bilgisi alınamıyor.',
+        message: 'Verilənlər bazasına qoşulmaq mümkün olmadı. Məhsul məlumatı alına bilmir.',
       });
     }
 
     res.status(500).json({
       success: false,
-      message: 'Ürün getirilirken beklenmeyen bir hata oluştu. Lütfen daha sonra tekrar deneyin.',
+      message: 'Məhsul gətirilərkən gözlənilməz bir xəta baş verdi. Zəhmət olmasa daha sonra yenidən cəhd edin.',
     });
   }
 };
 
-// @desc    Yeni ürün oluştur (admin) — çoklu görsel desteği
+// @desc    Yeni məhsul yarat (admin) — çoxlu şəkil dəstəyi
 // @route   POST /api/products
 const createProduct = async (req, res) => {
   try {
     const { name, description, phoneNumber } = req.body;
 
-    // Girdi doğrulama
+    // Giriş doğrulama
     const errors = [];
 
     if (!name || !name.trim()) {
-      errors.push('Ürün adı zorunludur.');
+      errors.push('Məhsul adı məcburidir.');
     } else if (name.trim().length > 200) {
-      errors.push('Ürün adı 200 karakteri geçemez.');
+      errors.push('Məhsul adı 200 simvolu keçə bilməz.');
     }
 
     if (!description || !description.trim()) {
-      errors.push('Ürün açıklaması zorunludur.');
+      errors.push('Məhsul açıqlaması məcburidir.');
     } else if (description.trim().length > 5000) {
-      errors.push('Açıklama 5000 karakteri geçemez.');
+      errors.push('Açıqlama 5000 simvolu keçə bilməz.');
     }
 
     if (errors.length > 0) {
       return res.status(400).json({
         success: false,
-        message: 'Ürün bilgilerinde hatalar var.',
+        message: 'Məhsul məlumatlarında xətalar var.',
         errors,
       });
     }
 
-    // req.files array olarak gelir (upload.array middleware ile)
+    // req.files array olaraq gəlir (upload.array middleware ilə)
     const files = req.files;
     if (!files || files.length === 0) {
       return res.status(400).json({
         success: false,
-        message: 'En az bir ürün görseli zorunludur. Lütfen en az bir görsel seçin.',
+        message: 'Ən az bir məhsul şəkli məcburidir. Zəhmət olmasa ən az bir şəkil seçin.',
       });
     }
 
-    // Tüm görselleri Cloudinary'e yükle
+    // Bütün şəkilləri Cloudinary-ə yüklə
     const uploadResults = [];
     for (const file of files) {
       try {
@@ -178,16 +178,16 @@ const createProduct = async (req, res) => {
           cloudinaryId: result.public_id,
         });
       } catch (uploadError) {
-        console.error('Cloudinary upload hatası:', uploadError);
+        console.error('Cloudinary yükləmə xətası:', uploadError);
 
-        // Önceden yüklenenleri temizle
+        // Əvvəlcədən yüklənənləri təmizlə
         for (const uploaded of uploadResults) {
           await cloudinary.uploader.destroy(uploaded.cloudinaryId).catch(() => {});
         }
 
         return res.status(500).json({
           success: false,
-          message: 'Görsel(ler) Cloudinary\'e yüklenirken hata oluştu. Lütfen dosya boyutunu ve formatını kontrol edip tekrar deneyin.',
+          message: 'Şəkil(lər) Cloudinary-ə yüklənərkən xəta baş verdi. Zəhmət olmasa fayl ölçüsünü və formatını yoxlayıb yenidən cəhd edin.',
         });
       }
     }
@@ -201,18 +201,18 @@ const createProduct = async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: `"${product.name}" ürünü başarıyla oluşturuldu. ${uploadResults.length} görsel yüklendi.`,
+      message: `"${product.name}" məhsulu uğurla yaradıldı. ${uploadResults.length} şəkil yükləndi.`,
       product,
     });
   } catch (error) {
-    console.error('Ürün oluşturma hatası:', error);
+    console.error('Məhsul yaratma xətası:', error);
 
-    // Mongoose validasyon hatası
+    // Mongoose validasiya xətası
     if (error.name === 'ValidationError') {
       const validationErrors = Object.values(error.errors).map((err) => err.message);
       return res.status(400).json({
         success: false,
-        message: 'Ürün bilgileri geçersiz.',
+        message: 'Məhsul məlumatları yanlışdır.',
         errors: validationErrors,
       });
     }
@@ -220,28 +220,28 @@ const createProduct = async (req, res) => {
     if (error.name === 'MongooseError' || error.name === 'MongoNetworkError') {
       return res.status(503).json({
         success: false,
-        message: 'Veritabanına bağlanılamadı. Ürün oluşturulamıyor.',
+        message: 'Verilənlər bazasına qoşulmaq mümkün olmadı. Məhsul yaradıla bilmir.',
       });
     }
 
     res.status(500).json({
       success: false,
-      message: 'Ürün oluşturulurken beklenmeyen bir hata oluştu. Lütfen daha sonra tekrar deneyin.',
+      message: 'Məhsul yaradılarkən gözlənilməz bir xəta baş verdi. Zəhmət olmasa daha sonra yenidən cəhd edin.',
     });
   }
 };
 
-// @desc    Ürün sil (admin)
+// @desc    Məhsul sil (admin)
 // @route   DELETE /api/products/:id
 const deleteProduct = async (req, res) => {
   try {
     const { id } = req.params;
 
-    // ID formatını kontrol et (Express v5 uyumlu)
+    // ID formatını yoxla (Express v5 uyumlu)
     if (!id || !mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({
         success: false,
-        message: 'Geçersiz ürün ID formatı. Lütfen geçerli bir ürün ID\'si girin.',
+        message: 'Yanlış məhsul ID formatı. Zəhmət olmasa düzgün bir məhsul ID-si daxil edin.',
       });
     }
 
@@ -250,11 +250,11 @@ const deleteProduct = async (req, res) => {
     if (!product) {
       return res.status(404).json({
         success: false,
-        message: `Ürün bulunamadı. "${id}" ID\'sine sahip bir ürün mevcut değil.`,
+        message: `Məhsul tapılmadı. "${id}" ID-sinə sahib bir məhsul mövcud deyil.`,
       });
     }
 
-    // Cloudinary'den tüm görselleri sil
+    // Cloudinary-dən bütün şəkilləri sil
     const imagesToDelete =
       product.images && product.images.length > 0
         ? product.images
@@ -268,8 +268,8 @@ const deleteProduct = async (req, res) => {
         await cloudinary.uploader.destroy(image.cloudinaryId);
         deletedCount++;
       } catch (cloudinaryError) {
-        console.error('Cloudinary silme hatası:', cloudinaryError);
-        // Cloudinary hatası olsa bile ürün silinmeye devam et
+        console.error('Cloudinary silmə xətası:', cloudinaryError);
+        // Cloudinary xətası olsa belə məhsul silinməyə davam et
       }
     }
 
@@ -277,45 +277,45 @@ const deleteProduct = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      message: `"${product.name}" ürünü başarıyla silindi. ${deletedCount}/${imagesToDelete.length} görsel temizlendi.`,
+      message: `"${product.name}" məhsulu uğurla silindi. ${deletedCount}/${imagesToDelete.length} şəkil təmizləndi.`,
     });
   } catch (error) {
-    console.error('Ürün silme hatası:', error);
+    console.error('Məhsul silmə xətası:', error);
 
-    // Geçersiz ObjectId formatı
+    // Yanlış ObjectId formatı
     if (error.name === 'CastError' && error.kind === 'ObjectId') {
       return res.status(400).json({
         success: false,
-        message: 'Geçersiz ürün ID formatı. Lütfen geçerli bir 24 karakterli ID girin.',
+        message: 'Yanlış məhsul ID formatı. Zəhmət olmasa düzgün bir 24 simvollu ID daxil edin.',
       });
     }
 
     if (error.name === 'MongooseError' || error.name === 'MongoNetworkError') {
       return res.status(503).json({
         success: false,
-        message: 'Veritabanına bağlanılamadı. Ürün silinemiyor.',
+        message: 'Verilənlər bazasına qoşulmaq mümkün olmadı. Məhsul silinə bilmir.',
       });
     }
 
     res.status(500).json({
       success: false,
-      message: 'Ürün silinirken beklenmeyen bir hata oluştu. Lütfen daha sonra tekrar deneyin.',
+      message: 'Məhsul silinərkən gözlənilməz bir xəta baş verdi. Zəhmət olmasa daha sonra yenidən cəhd edin.',
     });
   }
 };
 
-// @desc    Ürün güncelle (admin) — opsiyonel yeni fotoğraflar
+// @desc    Məhsul yenilə (admin) — isteğe bağlı yeni fotoşəkillər
 // @route   PUT /api/products/:id
 const updateProduct = async (req, res) => {
   try {
     const { name, description, phoneNumber } = req.body;
     const { id } = req.params;
 
-    // ID formatını kontrol et (Express v5 uyumlu)
+    // ID formatını yoxla (Express v5 uyumlu)
     if (!id || !mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({
         success: false,
-        message: 'Geçersiz ürün ID formatı. Lütfen geçerli bir ürün ID\'si girin.',
+        message: 'Yanlış məhsul ID formatı. Zəhmət olmasa düzgün bir məhsul ID-si daxil edin.',
       });
     }
 
@@ -324,7 +324,7 @@ const updateProduct = async (req, res) => {
     if (!product) {
       return res.status(404).json({
         success: false,
-        message: `Ürün bulunamadı. "${id}" ID\'sine sahip bir ürün mevcut değil.`,
+        message: `Məhsul tapılmadı. "${id}" ID-sinə sahib bir məhsul mövcud deyil.`,
       });
     }
 
@@ -334,13 +334,13 @@ const updateProduct = async (req, res) => {
       if (!name.trim()) {
         return res.status(400).json({
           success: false,
-          message: 'Ürün adı boş olamaz.',
+          message: 'Məhsul adı boş ola bilməz.',
         });
       }
       if (name.trim().length > 200) {
         return res.status(400).json({
           success: false,
-          message: 'Ürün adı 200 karakteri geçemez.',
+          message: 'Məhsul adı 200 simvolu keçə bilməz.',
         });
       }
       updates.name = name.trim();
@@ -350,13 +350,13 @@ const updateProduct = async (req, res) => {
       if (!description.trim()) {
         return res.status(400).json({
           success: false,
-          message: 'Ürün açıklaması boş olamaz.',
+          message: 'Məhsul açıqlaması boş ola bilməz.',
         });
       }
       if (description.trim().length > 5000) {
         return res.status(400).json({
           success: false,
-          message: 'Açıklama 5000 karakteri geçemez.',
+          message: 'Açıqlama 5000 simvolu keçə bilməz.',
         });
       }
       updates.description = description.trim();
@@ -366,11 +366,11 @@ const updateProduct = async (req, res) => {
       updates.phoneNumber = phoneNumber.trim();
     }
 
-    // Yeni görseller varsa Cloudinary'e yükle, eskilerini sil
+    // Yeni şəkillər varsa Cloudinary-ə yüklə, köhnələrini sil
     const files = req.files;
     if (files && files.length > 0) {
       try {
-        // Yeni görselleri yükle
+        // Yeni şəkilləri yüklə
         const uploadResults = [];
         for (const file of files) {
           const result = await uploadToCloudinary(file.buffer);
@@ -380,7 +380,7 @@ const updateProduct = async (req, res) => {
           });
         }
 
-        // Eski görselleri Cloudinary'den sil
+        // Köhnə şəkilləri Cloudinary-dən sil
         const oldImages =
           product.images && product.images.length > 0
             ? product.images
@@ -394,19 +394,19 @@ const updateProduct = async (req, res) => {
 
         updates.images = uploadResults;
       } catch (uploadError) {
-        console.error('Cloudinary güncelleme hatası:', uploadError);
+        console.error('Cloudinary yeniləmə xətası:', uploadError);
         return res.status(500).json({
           success: false,
-          message: 'Görsel(ler) güncellenirken hata oluştu. Lütfen tekrar deneyin.',
+          message: 'Şəkil(lər) yenilənərkən xəta baş verdi. Zəhmət olmasa yenidən cəhd edin.',
         });
       }
     }
 
-    // Hiçbir güncelleme yoksa
+    // Heç bir yeniləmə yoxdursa
     if (Object.keys(updates).length === 0) {
       return res.status(400).json({
         success: false,
-        message: 'Güncellenecek alan bulunamadı. Lütfen en az bir alanı değiştirin.',
+        message: 'Yenilənəcək sahə tapılmadı. Zəhmət olmasa ən az bir sahəni dəyişdirin.',
       });
     }
 
@@ -417,26 +417,26 @@ const updateProduct = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      message: `"${updatedProduct.name}" ürünü başarıyla güncellendi.`,
+      message: `"${updatedProduct.name}" məhsulu uğurla yeniləndi.`,
       product: updatedProduct,
     });
   } catch (error) {
-    console.error('Ürün güncelleme hatası:', error);
+    console.error('Məhsul yeniləmə xətası:', error);
 
-    // Geçersiz ObjectId formatı
+    // Yanlış ObjectId formatı
     if (error.name === 'CastError' && error.kind === 'ObjectId') {
       return res.status(400).json({
         success: false,
-        message: 'Geçersiz ürün ID formatı. Lütfen geçerli bir 24 karakterli ID girin.',
+        message: 'Yanlış məhsul ID formatı. Zəhmət olmasa düzgün bir 24 simvollu ID daxil edin.',
       });
     }
 
-    // Mongoose validasyon hatası
+    // Mongoose validasiya xətası
     if (error.name === 'ValidationError') {
       const validationErrors = Object.values(error.errors).map((err) => err.message);
       return res.status(400).json({
         success: false,
-        message: 'Güncelleme bilgileri geçersiz.',
+        message: 'Yeniləmə məlumatları yanlışdır.',
         errors: validationErrors,
       });
     }
@@ -444,13 +444,13 @@ const updateProduct = async (req, res) => {
     if (error.name === 'MongooseError' || error.name === 'MongoNetworkError') {
       return res.status(503).json({
         success: false,
-        message: 'Veritabanına bağlanılamadı. Ürün güncellenemiyor.',
+        message: 'Verilənlər bazasına qoşulmaq mümkün olmadı. Məhsul yenilənə bilmir.',
       });
     }
 
     res.status(500).json({
       success: false,
-      message: 'Ürün güncellenirken beklenmeyen bir hata oluştu. Lütfen daha sonra tekrar deneyin.',
+      message: 'Məhsul yenilənərkən gözlənilməz bir xəta baş verdi. Zəhmət olmasa daha sonra yenidən cəhd edin.',
     });
   }
 };

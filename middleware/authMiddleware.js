@@ -4,7 +4,7 @@ const authMiddleware = (req, res, next) => {
   const authHeader = req.header('Authorization');
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ message: 'Yetkilendirme token\'ı gerekli' });
+    return res.status(401).json({ message: 'Yetkiləndirmə token-i tələb olunur' });
   }
 
   const token = authHeader.split(' ')[1];
@@ -14,7 +14,7 @@ const authMiddleware = (req, res, next) => {
     req.admin = decoded;
     next();
   } catch (error) {
-    return res.status(401).json({ message: 'Geçersiz veya süresi dolmuş token' });
+    return res.status(401).json({ message: 'Yanlış və ya müddəti bitmiş token' });
   }
 };
 

@@ -15,24 +15,24 @@ const verifySession = async (req, res) => {
     const { password } = req.body;
     const authHeader = req.header("Authorization");
 
-    // Token kontrolü
+    // Token yoxlaması
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
       return res.status(401).json({
         success: false,
-        message: "Yetkilendirme token'ı gerekli. Lütfen önce giriş yapın.",
+        message: "Yetkiləndirmə token-i tələb olunur. Zəhmət olmasa əvvəlcə giriş edin.",
       });
     }
 
     if (!password) {
       return res.status(400).json({
         success: false,
-        message: "Şifre zorunludur. Lütfen şifrenizi girin.",
+        message: "Şifrə məcburidir. Zəhmət olmasa şifrənizi daxil edin.",
       });
     }
 
     const token = authHeader.split(" ")[1];
 
-    // Token'ı doğrula
+    // Token-i təsdiqlə
     let decoded;
     try {
       decoded = jwt.verify(token, process.env.JWT_SECRET);
@@ -40,22 +40,22 @@ const verifySession = async (req, res) => {
       if (error.name === "TokenExpiredError") {
         return res.status(401).json({
           success: false,
-          message: "Oturum süreniz dolmuş. Lütfen tekrar giriş yapın.",
+          message: "Sessiya müddətiniz bitmişdir. Zəhmət olmasa yenidən giriş edin.",
         });
       }
       return res.status(401).json({
         success: false,
-        message: "Geçersiz token. Lütfen tekrar giriş yapın.",
+        message: "Yanlış token. Zəhmət olmasa yenidən giriş edin.",
       });
     }
 
-    // MongoDB'den admin'i bul ve şifreyi doğrula
+    // MongoDB-dən admin-i tap və şifrəni təsdiqlə
     const admin = await Admin.findById(decoded.id).select("+password");
 
     if (!admin) {
       return res.status(401).json({
         success: false,
-        message: "Admin kullanıcısı bulunamadı. Lütfen tekrar giriş yapın.",
+        message: "Admin istifadəçisi tapılmadı. Zəhmət olmasa yenidən giriş edin.",
       });
     }
 
@@ -64,28 +64,28 @@ const verifySession = async (req, res) => {
     if (!isPasswordValid) {
       return res.status(401).json({
         success: false,
-        message: "Geçersiz şifre. Lütfen şifrenizi kontrol edin.",
+        message: "Yanlış şifrə. Zəhmət olmasa şifrənizi yoxlayın.",
       });
     }
 
     res.status(200).json({
       success: true,
-      message: "Oturum doğrulandı. Admin paneline erişebilirsiniz.",
+      message: "Sessiya təsdiqləndi. Admin panelinə daxil ola bilərsiniz.",
     });
   } catch (error) {
-    console.error("Session doğrulama hatası:", error);
+    console.error("Sessiya təsdiqləmə xətası:", error);
 
     if (error.name === "MongooseError" || error.name === "MongoNetworkError") {
       return res.status(503).json({
         success: false,
         message:
-          "Veritabanına bağlanılamadı. Lütfen daha sonra tekrar deneyin.",
+          "Verilənlər bazasına qoşulmaq mümkün olmadı. Zəhmət olmasa daha sonra yenidən cəhd edin.",
       });
     }
 
     res.status(500).json({
       success: false,
-      message: "Sunucu hatası oluştu. Oturum doğrulanamadı.",
+      message: "Server xətası baş verdi. Sessiya təsdiqlənə bilmədi.",
     });
   }
 };
@@ -96,23 +96,23 @@ router.post(
   asyncHandler(async (req, res) => {
     const { email, password } = req.body;
 console.log('infos:',email,password)
-    // Girdi doğrulama
+    // Giriş doğrulama
     if (!email || !password) {
       return res.status(400).json({
         success: false,
         message:
-          "E-posta ve şifre zorunludur. Lütfen her iki alanı da doldurun.",
+          "E-poçt və şifrə məcburidir. Zəhmət olmasa hər iki sahəni doldurun.",
       });
     }
 
     if (typeof email !== "string" || typeof password !== "string") {
       return res.status(400).json({
         success: false,
-        message: "E-posta ve şifre metin formatında olmalıdır.",
+        message: "E-poçt və şifrə mətn formatında olmalıdır.",
       });
     }
 
-    // MongoDB'den admin kullanıcısını e-posta ile bul (şifre dahil)
+    // MongoDB-dən admin istifadəçisini e-poçt ilə tap (şifrə daxil)
     const admin = await Admin.findOne({
       email: email.trim().toLowerCase(),
     }).select("+password");
@@ -121,22 +121,22 @@ console.log('infos:',email,password)
       return res.status(401).json({
         success: false,
         message:
-          "Geçersiz e-posta. Lütfen bilgilerinizi kontrol edin.",
+          "Yanlış e-poçt. Zəhmət olmasa məlumatlarınızı yoxlayın.",
       });
     }
 
-    // Şifre kontrolü
+    // Şifrə yoxlaması
     const isPasswordValid = await admin.comparePassword(password);
 
     if (!isPasswordValid) {
       return res.status(401).json({
         success: false,
         message:
-          "Geçersiz şifre. Lütfen bilgilerinizi kontrol edin.",
+          "Yanlış şifrə. Zəhmət olmasa məlumatlarınızı yoxlayın.",
       });
     }
 
-    // JWT token oluştur
+    // JWT token yarat
     const token = jwt.sign(
       {
         id: admin._id,
@@ -150,7 +150,7 @@ console.log('infos:',email,password)
 
     res.status(200).json({
       success: true,
-      message: "Giriş başarılı. Admin paneline yönlendiriliyorsunuz.",
+      message: "Giriş uğurlu. Admin panelinə yönləndirilirsiniz.",
       token,
       admin: {
         id: admin._id,
@@ -165,48 +165,47 @@ console.log('infos:',email,password)
 
 const initializeAdmin = async () => {
   try {
-    // 1. Tamamen hardcoded (statik) bilgilerimiz
+    // 1. Tamamilə hardcoded (statik) məlumatlarımız
     const HARDCODED_ADMIN = {
       name: "Sərxan",
-      email: "sarxanhostin@gmail.com",       // Burayı kendi e-postanla değiştir
-      password: "SerxanProducts" // Burayı kendi şifrenle değiştir
+      email: "sarxanhostin@gmail.com",       // Bunu öz e-poçtunla dəyiş
+      password: "SerxanProducts" // Bunu öz şifrənlə dəyiş
     };
 
-    // 2. Veritabanında her ihtimale karşı bu email ile kayıt var mı kontrol et
+    // 2. Verilənlər bazasında hər ehtimala qarşı bu email ilə qeyd var mı yoxla
     const existingAdmin = await Admin.findOne({ email: HARDCODED_ADMIN.email.toLowerCase() });
 
     if (existingAdmin) {
-      // Eğer bu admin zaten varsa konsola ufak bir bilgi yazıp fonksiyondan çıkıyoruz
-      console.log("ℹ️ [Sistem]: Sistem yöneticisi veritabanında zaten mevcut. Kuruluma gerek yok.");
+      // Əgər bu admin artıq varsa konsola kiçik bir məlumat yazıb funksiyadan çıxırıq
+      console.log("ℹ️ [Sistem]: Sistem administratoru verilənlər bazasında artıq mövcuddur. Quraşdırmaya ehtiyac yox.");
       return;
     }
 
-    // Alternatif olarak: Veritabanında HİÇ admin yoksa oluştur demek istersen:
+    // Alternativ olaraq: Verilənlər bazasında HİÇ admin yoxdursa yarat demək istəsən:
     // const adminCount = await Admin.countDocuments();
     // if (adminCount > 0) return;
 
-    // 3. Eğer admin yoksa, hardcoded bilgilerle yeni admini oluştur
+    // 3. Əgər admin yoxdursa, hardcoded məlumatlarla yeni admini yarat
     const admin = await Admin.create({
       name: HARDCODED_ADMIN.name,
       email: HARDCODED_ADMIN.email.toLowerCase(),
-      password: HARDCODED_ADMIN.password, // Mongoose modelinde şifreleme (bcrypt) varsa otomatik çalışacaktır
+      password: HARDCODED_ADMIN.password, // Mongoose modelində şifrələmə (bcrypt) varsa avtomatik işləyəcək
     });
 
-    console.log("🚀 [BAŞARILI]: İlk admin hesabı veritabanına otomatik olarak başarıyla yazıldı!");
-    console.log(`📧 Kayıtlı E-posta: ${admin.email}`);
+    console.log("🚀 [UĞURLU]: İlk admin hesabı verilənlər bazasına avtomatik olaraq uğurla yazıldı!");
+    console.log(`📧 Qeydiyyatdan keçmiş E-poçt: ${admin.email}`);
 
   } catch (error) {
-    console.error("❌ [Hata]: Otomatik admin oluşturma sırasında bir sorun yaşandı:");
-    
+    console.error("❌ [Xəta]: Avtomatik admin yaratma sırasında bir problem yaşandı:");
     if (error.code === 11000) {
-      console.error("-> Bu e-posta adresi veritabanında çakışmaya neden oldu.");
+      console.error("-> Bu e-poçt ünvanı verilənlər bazasında çatışmazlığa səbəb oldu.");
     } else {
       console.error(error.message);
     }
   }
 };
 
-// POST /api/auth/verify-session — Oturum doğrulama
+// POST /api/auth/verify-session — Sessiya təsdiqləmə
 router.post("/verify-session", asyncHandler(verifySession));
 
 module.exports = router;
